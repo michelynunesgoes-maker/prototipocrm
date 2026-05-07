@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inchurch — WA + HubSpot Integration Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --g: #4CAF50; --gb: #6FCF72; --gd: #2E7D32;
+  --gg: rgba(76,175,80,0.13); --gb2: rgba(76,175,80,0.22);
+  --bk: #0A0A0A; --s1: #121212; --s2: #1A1A1A; --s3: #222; --s4: #2A2A2A;
+  --bd: rgba(255,255,255,0.07); --bdg: rgba(76,175,80,0.28);
+  --tx: #EFEFED; --mu: #7A7A78; --mu2: #4A4A48;
+  --hs: #FF7A59; --hsg: rgba(255,122,89,0.15); --hsb: rgba(255,122,89,0.25);
+  --blue: #60A5FA; --amber: #FBBF24; --red: #F87171;
+  --orange: #FB923C;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;font-family:'DM Sans',sans-serif;background:var(--bk);color:var(--tx);font-size:14px}
+
+/* SCREENS */
+.screen{position:fixed;inset:0;display:none;z-index:5}
+.screen.active{display:flex}
+
+/* TOPBAR */
+#topbar{position:fixed;top:0;left:0;right:0;height:48px;background:rgba(10,10,10,0.92);border-bottom:1px solid var(--bd);backdrop-filter:blur(24px);z-index:100;display:flex;align-items:center;padding:0 1rem;gap:12px}
+.tb-logo{display:flex;align-items:center;gap:8px;font-family:'Syne',sans-serif;font-weight:800;font-size:.88rem;letter-spacing:-.02em}
+.tb-sq{width:24px;height:24px;background:var(--g);border-radius:5px;display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:4px}
+.tb-sq span{background:var(--bk);border-radius:1px}
+.tb-sep{color:var(--mu2);font-size:.7rem}
+.tb-crumb{font-size:.72rem;color:var(--mu);cursor:pointer;transition:color .2s}
+.tb-crumb:hover,.tb-crumb.active{color:var(--gb)}
+.tb-crumb.current{color:var(--tx)}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.hs-badge{display:flex;align-items:center;gap:6px;font-size:.68rem;background:var(--hsg);border:1px solid var(--hsb);color:var(--hs);padding:3px 10px;border-radius:10px;font-weight:600;letter-spacing:.04em}
+.hs-dot{width:6px;height:6px;border-radius:50%;background:var(--hs);animation:pulse 1.8s ease-in-out infinite}
+
+/* LANDING / FLOW OVERVIEW */
+#s-landing{background:var(--bk);flex-direction:column;align-items:center;justify-content:center;padding-top:48px;overflow:hidden}
+.land-glow{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);width:800px;height:500px;background:radial-gradient(ellipse,rgba(76,175,80,0.07) 0%,rgba(255,122,89,0.04) 50%,transparent 70%);pointer-events:none}
+.grid-bg{position:fixed;inset:0;background-image:linear-gradient(rgba(76,175,80,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(76,175,80,0.03) 1px,transparent 1px);background-size:52px 52px;pointer-events:none}
+
+.land-inner{display:flex;flex-direction:column;align-items:center;gap:2rem;max-width:960px;width:100%;padding:2rem;position:relative;z-index:1}
+.land-tag{font-size:.68rem;color:var(--gb);background:var(--gg);border:1px solid var(--bdg);padding:4px 14px;border-radius:20px;letter-spacing:.1em;font-weight:600;animation:fadeUp .5s ease both}
+h1{font-family:'Syne',sans-serif;font-size:clamp(1.8rem,4vw,3rem);font-weight:800;letter-spacing:-.04em;text-align:center;line-height:1.05;animation:fadeUp .5s .08s ease both}
+h1 .hs{color:var(--hs)}
+h1 .wa{color:var(--gb)}
+.land-sub{font-size:.9rem;color:var(--mu);text-align:center;max-width:500px;font-weight:300;line-height:1.7;animation:fadeUp .5s .15s ease both}
+
+/* FLOW DIAGRAM */
+.flow-diagram{display:flex;align-items:center;gap:0;width:100%;animation:fadeUp .5s .22s ease both}
+.flow-node{display:flex;flex-direction:column;align-items:center;gap:.5rem;flex:1;cursor:pointer;transition:transform .2s}
+.flow-node:hover{transform:translateY(-3px)}
+.fn-icon-wrap{width:54px;height:54px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;position:relative;transition:all .2s}
+.fn-label{font-family:'Syne',sans-serif;font-size:.72rem;font-weight:700;text-align:center;letter-spacing:.02em}
+.fn-sub{font-size:.62rem;color:var(--mu);text-align:center;max-width:90px;line-height:1.4}
+
+.fn-hs .fn-icon-wrap{background:var(--hsg);border:1px solid var(--hsb)}
+.fn-arrow{display:flex;align-items:center;flex-direction:column;gap:4px;flex-shrink:0}
+.arrow-line{width:40px;height:1px;background:linear-gradient(to right,var(--mu2),var(--mu2));position:relative;overflow:visible}
+.arrow-pulse{position:absolute;top:50%;left:0;transform:translateY(-50%);width:8px;height:8px;border-radius:50%;animation:flow 2s ease-in-out infinite}
+.arrow-head{color:var(--mu2);font-size:.7rem;margin-left:-4px}
+.arrow-label{font-size:.58rem;color:var(--mu2);white-space:nowrap;font-family:'DM Mono',monospace}
+
+.fn-webhook .fn-icon-wrap{background:rgba(96,165,250,0.1);border:1px solid rgba(96,165,250,0.2)}
+.fn-backend .fn-icon-wrap{background:var(--gg);border:1px solid var(--bdg)}
+.fn-wa .fn-icon-wrap{background:rgba(76,175,80,0.12);border:1px solid rgba(76,175,80,0.25)}
+.fn-db .fn-icon-wrap{background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.15)}
+
+.land-ctas{display:flex;gap:10px;animation:fadeUp .5s .3s ease both}
+.btn-demo{background:var(--g);color:var(--bk);border:none;border-radius:9px;padding:12px 24px;font-weight:700;font-size:.85rem;cursor:pointer;font-family:'Syne',sans-serif;transition:all .2s;letter-spacing:.02em}
+.btn-demo:hover{background:var(--gb);transform:translateY(-1px)}
+.btn-outline{background:transparent;border:1px solid var(--bd);color:var(--mu);border-radius:9px;padding:12px 24px;font-size:.85rem;cursor:pointer;font-family:inherit;transition:all .2s}
+.btn-outline:hover{border-color:var(--bdg);color:var(--tx)}
+
+/* MAIN APP */
+#s-app{flex-direction:row;align-items:stretch;padding-top:48px}
+
+/* LEFT: HUBSPOT PANEL */
+.hs-panel{width:340px;background:var(--s1);border-right:1px solid var(--bd);display:flex;flex-direction:column;flex-shrink:0}
+.hs-panel-header{padding:.9rem 1rem;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between}
+.hs-panel-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.88rem;display:flex;align-items:center;gap:8px}
+.hs-logo-badge{font-size:.6rem;background:var(--hsg);border:1px solid var(--hsb);color:var(--hs);padding:2px 7px;border-radius:6px;font-weight:600;letter-spacing:.06em}
+.hs-tabs{display:flex;border-bottom:1px solid var(--bd)}
+.hs-tab{flex:1;padding:.55rem;font-size:.7rem;text-align:center;cursor:pointer;color:var(--mu);transition:all .2s;font-weight:500;letter-spacing:.04em}
+.hs-tab.active{color:var(--hs);border-bottom:2px solid var(--hs)}
+.hs-list{flex:1;overflow-y:auto}
+
+/* TICKET CARD */
+.ticket-card{padding:.8rem 1rem;border-bottom:1px solid rgba(255,255,255,0.04);cursor:pointer;transition:background .15s;position:relative}
+.ticket-card:hover{background:var(--s2)}
+.ticket-card.selected{background:var(--s2);border-left:2px solid var(--hs)}
+.tc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px}
+.tc-id{font-family:'DM Mono',monospace;font-size:.62rem;color:var(--mu2)}
+.tc-priority{font-size:.58rem;padding:2px 6px;border-radius:4px;font-weight:600;letter-spacing:.04em;flex-shrink:0}
+.prio-high{background:rgba(248,113,113,0.15);color:var(--red);border:1px solid rgba(248,113,113,0.2)}
+.prio-med{background:rgba(251,191,36,0.1);color:var(--amber);border:1px solid rgba(251,191,36,0.18)}
+.prio-low{background:rgba(255,255,255,0.05);color:var(--mu);border:1px solid var(--bd)}
+.tc-subject{font-size:.8rem;font-weight:500;line-height:1.4;margin-bottom:5px}
+.tc-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tc-stage{font-size:.62rem;padding:2px 8px;border-radius:10px;font-weight:500}
+.tc-contact{font-size:.65rem;color:var(--mu);display:flex;align-items:center;gap:4px}
+.tc-wa-badge{font-size:.58rem;background:var(--gg);border:1px solid var(--bdg);color:var(--gb);padding:1px 6px;border-radius:5px;display:flex;align-items:center;gap:3px}
+.tc-date{font-size:.6rem;color:var(--mu2);margin-left:auto}
+.tc-send-btn{width:100%;margin-top:.7rem;background:var(--hs);border:none;border-radius:7px;padding:7px;font-size:.72rem;font-weight:700;color:#fff;cursor:pointer;font-family:'Syne',sans-serif;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:6px}
+.tc-send-btn:hover{background:#ff6b45;transform:translateY(-1px)}
+.tc-send-btn.sent{background:var(--gg);border:1px solid var(--bdg);color:var(--gb);cursor:default}
+
+/* STAGE COLORS */
+.stage-new{background:rgba(96,165,250,.12);color:var(--blue)}
+.stage-open{background:rgba(251,191,36,.1);color:var(--amber)}
+.stage-resolved{background:var(--gg);color:var(--gb)}
+.stage-waiting{background:rgba(251,146,60,.1);color:var(--orange)}
+
+/* CENTER: CHAT */
+.chat-panel{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--bk)}
+.chat-header{padding:.8rem 1.2rem;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;background:var(--s1)}
+.ch-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.75rem;flex-shrink:0}
+.ch-info{flex:1}
+.ch-name{font-weight:600;font-size:.88rem}
+.ch-phone{font-size:.68rem;color:var(--mu)}
+.ch-ticket-link{display:flex;align-items:center;gap:6px;font-size:.68rem;background:var(--hsg);border:1px solid var(--hsb);color:var(--hs);padding:4px 10px;border-radius:7px;cursor:pointer;transition:all .2s}
+.ch-ticket-link:hover{background:var(--hsb)}
+.ch-ticket-link .tk-icon{font-size:.7rem}
+
+.messages-area{flex:1;overflow-y:auto;padding:1.2rem;display:flex;flex-direction:column;gap:6px}
+.msg{max-width:66%;padding:9px 13px;border-radius:12px;font-size:.8rem;line-height:1.55;position:relative;animation:fadeUp .25s ease both}
+.msg-in{background:var(--s3);border-bottom-left-radius:3px;align-self:flex-start}
+.msg-out{background:#1B4D20;border-bottom-right-radius:3px;align-self:flex-end}
+.msg-auto{background:rgba(255,122,89,0.1);border:1px solid rgba(255,122,89,0.18);border-bottom-right-radius:3px;align-self:flex-end}
+.msg-auto-tag{font-size:.58rem;color:var(--hs);margin-bottom:3px;display:flex;align-items:center;gap:4px;font-family:'DM Mono',monospace}
+.msg-time{font-size:.6rem;color:rgba(255,255,255,.35);margin-top:3px;text-align:right}
+.msg-date-sep{text-align:center;font-size:.65rem;color:var(--mu2);margin:6px 0}
+
+.typing-indicator{align-self:flex-start;background:var(--s3);border-radius:12px;border-bottom-left-radius:3px;padding:10px 14px;display:none}
+.typing-indicator.show{display:flex;gap:4px;align-items:center}
+.t-dot{width:6px;height:6px;border-radius:50%;background:var(--mu);animation:tdot 1.2s ease-in-out infinite}
+.t-dot:nth-child(2){animation-delay:.2s}
+.t-dot:nth-child(3){animation-delay:.4s}
+
+.chat-input-row{padding:.9rem 1rem;border-top:1px solid var(--bd);background:var(--s1);display:flex;gap:8px;align-items:flex-end}
+.chat-textarea{flex:1;background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:9px 13px;color:var(--tx);font-size:.82rem;font-family:inherit;outline:none;resize:none;transition:border-color .2s}
+.chat-textarea:focus{border-color:var(--bdg)}
+.send-btn{background:var(--g);color:var(--bk);border:none;border-radius:9px;width:38px;height:38px;cursor:pointer;font-size:1rem;transition:all .2s;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.send-btn:hover{background:var(--gb)}
+
+/* RIGHT: EVENT LOG + TICKET DETAIL */
+.right-panel{width:280px;background:var(--s1);border-left:1px solid var(--bd);display:flex;flex-direction:column;flex-shrink:0}
+.rp-tabs{display:flex;border-bottom:1px solid var(--bd)}
+.rp-tab{flex:1;padding:.55rem;font-size:.68rem;text-align:center;cursor:pointer;color:var(--mu);transition:all .2s;font-weight:500;letter-spacing:.04em}
+.rp-tab.active{color:var(--gb);border-bottom:2px solid var(--g)}
+.rp-content{flex:1;overflow-y:auto;padding:.8rem}
+
+/* EVENT LOG */
+.event-item{display:flex;gap:10px;margin-bottom:.8rem;position:relative}
+.event-item::before{content:'';position:absolute;left:11px;top:22px;bottom:-10px;width:1px;background:var(--bd)}
+.event-item:last-child::before{display:none}
+.ev-dot{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.7rem;flex-shrink:0;z-index:1}
+.ev-hs{background:var(--hsg);border:1px solid var(--hsb)}
+.ev-wa{background:var(--gg);border:1px solid var(--bdg)}
+.ev-sys{background:var(--s3);border:1px solid var(--bd)}
+.ev-body{flex:1;padding-top:2px}
+.ev-title{font-size:.75rem;font-weight:500;line-height:1.3}
+.ev-sub{font-size:.65rem;color:var(--mu);margin-top:2px;line-height:1.4;font-family:'DM Mono',monospace}
+.ev-time{font-size:.58rem;color:var(--mu2);margin-top:3px}
+
+/* TICKET DETAIL */
+.td-field{margin-bottom:.9rem}
+.td-label{font-size:.6rem;color:var(--mu2);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.3rem;font-weight:600}
+.td-value{font-size:.78rem;color:var(--tx);line-height:1.4}
+.td-value.mono{font-family:'DM Mono',monospace;font-size:.7rem;color:var(--gb)}
+.td-value.hs{color:var(--hs)}
+.property-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:.72rem}
+.pr-key{color:var(--mu);font-family:'DM Mono',monospace;font-size:.65rem}
+.pr-val{color:var(--tx);text-align:right;max-width:130px;word-break:break-word}
+.pr-val.green{color:var(--gb)}
+.pr-val.orange{color:var(--hs)}
+.pr-val.amber{color:var(--amber)}
+
+/* WEBHOOK TOAST */
+.webhook-toast{position:fixed;bottom:1.2rem;left:50%;transform:translateX(-50%) translateY(80px);background:var(--s2);border:1px solid var(--bdg);border-radius:10px;padding:.8rem 1.2rem;font-size:.78rem;z-index:999;display:flex;align-items:center;gap:10px;opacity:0;transition:all .4s cubic-bezier(.34,1.56,.64,1);pointer-events:none;white-space:nowrap}
+.webhook-toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.wt-code{font-family:'DM Mono',monospace;font-size:.65rem;color:var(--blue);background:rgba(96,165,250,0.1);padding:2px 7px;border-radius:4px}
+
+/* EMPTY STATE */
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:.8rem;color:var(--mu)}
+.es-icon{font-size:2rem;opacity:.4}
+.es-text{font-size:.8rem;text-align:center;max-width:200px;line-height:1.5;font-weight:300}
+
+/* CREATE TICKET MODAL */
+.modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;z-index:300;backdrop-filter:blur(6px)}
+.modal-ov.open{display:flex}
+.modal{background:var(--s1);border:1px solid var(--bd);border-radius:16px;padding:1.8rem;width:420px;animation:fadeUp .3s ease both}
+.modal h3{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:800;margin-bottom:.25rem}
+.modal .m-sub{font-size:.78rem;color:var(--mu);margin-bottom:1.4rem;font-weight:300}
+.m-field{margin-bottom:.9rem}
+.m-field label{display:block;font-size:.65rem;color:var(--mu);letter-spacing:.08em;margin-bottom:.35rem;font-weight:600}
+.m-field input,.m-field select,.m-field textarea{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:9px 12px;color:var(--tx);font-size:.8rem;font-family:inherit;outline:none;transition:border-color .2s}
+.m-field input:focus,.m-field select:focus,.m-field textarea:focus{border-color:var(--bdg)}
+.m-field textarea{height:70px;resize:none}
+.m-field select option{background:var(--s2)}
+.m-wa-preview{background:var(--gg);border:1px solid var(--bdg);border-radius:8px;padding:.8rem;margin-bottom:1rem}
+.m-wa-label{font-size:.62rem;color:var(--gb);margin-bottom:.4rem;font-family:'DM Mono',monospace}
+.m-wa-msg{font-size:.75rem;color:var(--tx);line-height:1.5}
+.m-actions{display:flex;gap:8px;justify-content:flex-end}
+.btn-cancel{background:transparent;border:1px solid var(--bd);border-radius:8px;padding:8px 16px;font-size:.78rem;cursor:pointer;color:var(--mu);font-family:inherit;transition:all .2s}
+.btn-cancel:hover{border-color:var(--bdg);color:var(--tx)}
+.btn-create{background:var(--hs);border:none;border-radius:8px;padding:8px 18px;font-size:.78rem;cursor:pointer;color:#fff;font-family:'Syne',sans-serif;font-weight:700;transition:all .2s;display:flex;align-items:center;gap:6px}
+.btn-create:hover{background:#ff6b45}
+
+/* UTILS */
+.mini-btn{background:var(--gg);border:1px solid var(--bdg);color:var(--gb);border-radius:7px;padding:5px 10px;font-size:.68rem;cursor:pointer;font-family:inherit;font-weight:500;transition:all .2s;display:inline-flex;align-items:center;gap:5px}
+.mini-btn:hover{background:var(--gb2)}
+.hs-mini-btn{background:var(--hsg);border:1px solid var(--hsb);color:var(--hs);border-radius:7px;padding:5px 10px;font-size:.68rem;cursor:pointer;font-family:inherit;font-weight:500;transition:all .2s}
+.hs-mini-btn:hover{background:var(--hsb)}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:var(--s4);border-radius:2px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes flow{0%{left:0;opacity:0}20%{opacity:1}80%{opacity:1}100%{left:calc(100% + 4px);opacity:0}}
+@keyframes tdot{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-4px)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+
+<!-- TOPBAR -->
+<div id="topbar">
+  <div class="tb-logo">
+    <div class="tb-sq"><span></span><span></span><span></span><span></span></div>
+    inchurch
+  </div>
+  <span class="tb-sep">›</span>
+  <span class="tb-crumb active" onclick="goLanding()">Visão geral</span>
+  <span class="tb-sep" id="sep-app" style="display:none">›</span>
+  <span class="tb-crumb" id="crumb-app" style="display:none">WA + HubSpot</span>
+  <div class="tb-right">
+    <div class="hs-badge"><div class="hs-dot"></div>HubSpot conectado</div>
+    <div style="font-size:.68rem;color:var(--mu2)">51.486 tickets · 127k contatos</div>
+  </div>
+</div>
+
+<!-- ══ LANDING ══ -->
+<div class="screen active" id="s-landing">
+  <div class="land-glow"></div>
+  <div class="land-inner">
+    <div class="land-tag">Integração bidirecional · Dados reais da sua conta</div>
+
+    <h1>
+      <span class="hs">HubSpot</span> ticket criado<br>→ <span class="wa">WhatsApp</span> dispara na hora
+    </h1>
+    <p class="land-sub">Cada ticket do HubSpot vira automaticamente uma conversa no WhatsApp. Respostas do cliente atualizam o ticket em tempo real.</p>
+
+    <!-- FLOW DIAGRAM -->
+    <div class="flow-diagram">
+      <div class="flow-node fn-hs" onclick="goApp()">
+        <div class="fn-icon-wrap">🎯</div>
+        <div class="fn-label" style="color:var(--hs)">HubSpot</div>
+        <div class="fn-sub">Ticket criado ou estágio muda</div>
+      </div>
+
+      <div class="fn-arrow">
+        <div class="arrow-line">
+          <div class="arrow-pulse" style="background:var(--hs)"></div>
+        </div>
+        <div class="arrow-label">webhook POST</div>
+      </div>
+
+      <div class="flow-node fn-webhook" onclick="goApp()">
+        <div class="fn-icon-wrap">⚡</div>
+        <div class="fn-label" style="color:var(--blue)">Backend</div>
+        <div class="fn-sub">Processa evento e monta mensagem</div>
+      </div>
+
+      <div class="fn-arrow">
+        <div class="arrow-line">
+          <div class="arrow-pulse" style="background:var(--blue)"></div>
+        </div>
+        <div class="arrow-label">Evolution API</div>
+      </div>
+
+      <div class="flow-node fn-wa" onclick="goApp()">
+        <div class="fn-icon-wrap">💬</div>
+        <div class="fn-label" style="color:var(--gb)">WhatsApp</div>
+        <div class="fn-sub">Mensagem chega ao cliente</div>
+      </div>
+
+      <div class="fn-arrow">
+        <div class="arrow-line">
+          <div class="arrow-pulse" style="background:var(--gb);animation-delay:.8s"></div>
+        </div>
+        <div class="arrow-label">resposta → webhook</div>
+      </div>
+
+      <div class="flow-node fn-backend" onclick="goApp()">
+        <div class="fn-icon-wrap">🔄</div>
+        <div class="fn-label" style="color:var(--gb)">HubSpot</div>
+        <div class="fn-sub">Nota adicionada ao ticket</div>
+      </div>
+
+      <div class="fn-arrow">
+        <div class="arrow-line">
+          <div class="arrow-pulse" style="background:var(--amber);animation-delay:1.2s"></div>
+        </div>
+        <div class="arrow-label">salvo no banco</div>
+      </div>
+
+      <div class="flow-node fn-db" onclick="goApp()">
+        <div class="fn-icon-wrap">💾</div>
+        <div class="fn-label" style="color:var(--amber)">Histórico</div>
+        <div class="fn-sub">Audit trail completo</div>
+      </div>
+    </div>
+
+    <div class="land-ctas">
+      <button class="btn-demo" onclick="goApp()">▶ Simular integração ao vivo</button>
+      <button class="btn-outline" onclick="goApp()">Ver protótipo completo</button>
+    </div>
+
+    <div style="display:flex;gap:2rem;font-size:.7rem;color:var(--mu2);animation:fadeUp .5s .4s ease both">
+      <span>✓ Dados reais: 51.486 tickets na conta</span>
+      <span>✓ Propriedades WA já configuradas no HubSpot</span>
+      <span>✓ Bidirecional: WA → ticket atualizado</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MAIN APP ══ -->
+<div class="screen" id="s-app">
+
+  <!-- LEFT: HUBSPOT TICKETS -->
+  <div class="hs-panel">
+    <div class="hs-panel-header">
+      <div class="hs-panel-title">
+        <span>🎯</span> Tickets HubSpot
+        <span class="hs-logo-badge">LIVE</span>
+      </div>
+      <button class="hs-mini-btn" onclick="openCreateModal()">+ Novo ticket</button>
+    </div>
+    <div class="hs-tabs">
+      <div class="hs-tab active" onclick="filterTickets('all',this)">Todos</div>
+      <div class="hs-tab" onclick="filterTickets('open',this)">Abertos</div>
+      <div class="hs-tab" onclick="filterTickets('resolved',this)">Resolvidos</div>
+    </div>
+    <div class="hs-list" id="ticket-list"></div>
+  </div>
+
+  <!-- CENTER: CHAT -->
+  <div class="chat-panel">
+    <div class="chat-header" id="chat-header" style="display:none">
+      <div class="ch-avatar" id="ch-avatar"></div>
+      <div class="ch-info">
+        <div class="ch-name" id="ch-name"></div>
+        <div class="ch-phone" id="ch-phone"></div>
+      </div>
+      <div class="ch-ticket-link" id="ch-ticket-link">
+        <span class="tk-icon">🎯</span>
+        <span id="ch-ticket-id"></span>
+        <span style="color:var(--mu2)">↗</span>
+      </div>
+    </div>
+
+    <div class="messages-area" id="messages-area">
+      <div class="empty-state" id="empty-chat">
+        <div class="es-icon">💬</div>
+        <div class="es-text">Selecione um ticket para ver a conversa vinculada no WhatsApp</div>
+      </div>
+    </div>
+
+    <div class="typing-indicator" id="typing">
+      <div class="t-dot"></div><div class="t-dot"></div><div class="t-dot"></div>
+    </div>
+
+    <div class="chat-input-row" id="chat-input-row" style="display:none">
+      <textarea class="chat-textarea" id="chat-input" placeholder="Responder via WhatsApp..." rows="1" onkeydown="handleKey(event)"></textarea>
+      <button class="send-btn" onclick="sendMsg()">➤</button>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+    <div class="rp-tabs">
+      <div class="rp-tab active" onclick="switchRTab(this,'rt-log')">Log de eventos</div>
+      <div class="rp-tab" onclick="switchRTab(this,'rt-detail')">Ticket</div>
+    </div>
+    <div class="rp-content">
+      <div id="rt-log">
+        <div style="font-size:.65rem;color:var(--mu2);letter-spacing:.08em;text-transform:uppercase;margin-bottom:.8rem;font-weight:600">Fluxo em tempo real</div>
+        <div id="event-log">
+          <div style="font-size:.75rem;color:var(--mu);text-align:center;padding:1rem">Selecione um ticket para ver o log de integração</div>
+        </div>
+      </div>
+      <div id="rt-detail" style="display:none">
+        <div id="ticket-detail-content">
+          <div style="font-size:.75rem;color:var(--mu);text-align:center;padding:1rem">Selecione um ticket</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE TICKET MODAL -->
+<div class="modal-ov" id="create-modal">
+  <div class="modal">
+    <h3>🎯 Criar ticket no HubSpot</h3>
+    <div class="m-sub">O ticket será criado e uma mensagem WA disparada automaticamente para o contato.</div>
+
+    <div class="m-field">
+      <label>ASSUNTO DO TICKET</label>
+      <input type="text" id="new-subject" value="Dúvida sobre renovação de plano" placeholder="Descreva o assunto...">
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem">
+      <div class="m-field">
+        <label>PRIORIDADE</label>
+        <select id="new-priority">
+          <option value="HIGH">Alta</option>
+          <option value="MEDIUM" selected>Média</option>
+          <option value="LOW">Baixa</option>
+        </select>
+      </div>
+      <div class="m-field">
+        <label>ESTÁGIO</label>
+        <select id="new-stage">
+          <option value="new">Novo</option>
+          <option value="open">Em andamento</option>
+        </select>
+      </div>
+    </div>
+    <div class="m-field">
+      <label>CONTATO</label>
+      <select id="new-contact">
+        <option value="Angela Nobre|+5566984239434">Angela Nobre · +55 66 98423-9434</option>
+        <option value="Carlos Batista|+5511999887766">Carlos Batista · +55 11 99988-7766</option>
+        <option value="Maria Silva|+5521988776655">Maria Silva · +55 21 98877-6655</option>
+        <option value="João Pereira|+5531977665544">João Pereira · +55 31 97766-5544</option>
+      </select>
+    </div>
+
+    <div class="m-wa-preview">
+      <div class="m-wa-label">📲 Mensagem WA que será disparada automaticamente:</div>
+      <div class="m-wa-msg" id="wa-preview-msg">Olá! Seu ticket foi aberto com sucesso. Em breve nossa equipe entrará em contato. ID: #HST-XXXXX</div>
+    </div>
+
+    <div class="m-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-create" onclick="createTicket()">🎯 Criar + disparar WA</button>
+    </div>
+  </div>
+</div>
+
+<!-- WEBHOOK TOAST -->
+<div class="webhook-toast" id="wt">
+  <span id="wt-icon">⚡</span>
+  <span id="wt-msg"></span>
+  <span class="wt-code" id="wt-code"></span>
+</div>
+
+<script>
+// ── DATA ──
+const STAGE_LABELS = {new:'Novo',open:'Em andamento',resolved:'Resolvido',waiting:'Aguardando cliente'};
+const STAGE_CSS = {new:'stage-new',open:'stage-open',resolved:'stage-resolved',waiting:'stage-waiting'};
+const PRIO_CSS = {HIGH:'prio-high',MEDIUM:'prio-med',LOW:'prio-low'};
+const PRIO_LABELS = {HIGH:'Alta',MEDIUM:'Média',LOW:'Baixa'};
+
+const AVATARS = [
+  {bg:'#7C3AED',initials:'AN'},
+  {bg:'#0369A1',initials:'CB'},
+  {bg:'#9D174D',initials:'MS'},
+  {bg:'#065F46',initials:'JP'},
+  {bg:'#B45309',initials:'RA'},
+];
+
+const WA_TEMPLATES = {
+  new: (subject) => `Olá! 👋 Recebemos seu ticket:\n\n*"${subject}"*\n\nNossa equipe entrará em contato em breve. Obrigado pela paciência!`,
+  open: (subject) => `Atualização do seu atendimento: *"${subject}"* — nossa equipe já está trabalhando nisso! ⚙️`,
+  resolved: (subject) => `✅ Seu ticket *"${subject}"* foi resolvido! Se precisar de mais alguma coisa, é só responder aqui.`,
+  waiting: (subject) => `⏳ Aguardamos seu retorno sobre *"${subject}"*. Podemos ajudar com mais alguma coisa?`,
+};
+
+let tickets = [
+  {id:'45169026976',shortId:'HST-001',subject:'Ticket criado por bot',priority:'LOW',stage:'new',contactName:'Angela Nobre',contactPhone:'+5566984239434',avIdx:0,waDispatched:true,createdate:'07/05 14:02',msgs:[
+    {dir:'auto',text:'Olá Angela! 👋 Recebemos seu ticket:\n\n"Ticket criado por bot"\n\nNossa equipe entrará em contato em breve.',time:'14:02',source:'HS → WA'},
+    {dir:'in',text:'Ok, obrigada! Quando vocês me retornam?',time:'14:05'},
+    {dir:'out',text:'Olá Angela! Nossa equipe está analisando e retornamos até o final do dia.',time:'14:08'},
+    {dir:'in',text:'Perfeito, fico no aguardo 🙏',time:'14:09'},
+  ]},
+  {id:'45152241177',shortId:'HST-002',subject:'S4621-T35724 // Batista Vale dos Rios',priority:'HIGH',stage:'open',contactName:'Carlos Batista',contactPhone:'+5511999887766',avIdx:1,waDispatched:true,createdate:'07/05 13:57',msgs:[
+    {dir:'auto',text:'Atualização: "S4621-T35724 // Batista Vale dos Rios" — nossa equipe já está trabalhando nisso! ⚙️',time:'13:57',source:'HS → WA'},
+    {dir:'in',text:'Quando isso vai ser resolvido? É urgente!',time:'14:00'},
+    {dir:'out',text:'Carlos, entendo a urgência. Temos prioridade Alta no ticket. Retorno em até 2h.',time:'14:03'},
+  ]},
+  {id:'45133968454',shortId:'HST-003',subject:'Conversa iniciada',priority:'LOW',stage:'resolved',contactName:'Maria Silva',contactPhone:'+5521988776655',avIdx:2,waDispatched:true,createdate:'07/05 13:45',msgs:[
+    {dir:'auto',text:'✅ Seu ticket "Conversa iniciada" foi resolvido! Se precisar de mais alguma coisa, é só responder aqui.',time:'13:45',source:'HS → WA'},
+    {dir:'in',text:'Muito obrigada pelo atendimento! 😊',time:'13:50'},
+    {dir:'out',text:'Fico feliz em ter ajudado, Maria! Qualquer coisa, estamos aqui.',time:'13:52'},
+    {dir:'in',text:'⭐⭐⭐⭐⭐',time:'13:53'},
+  ]},
+  {id:'45133968240',shortId:'HST-004',subject:'Ticket nº 45133968240',priority:'LOW',stage:'waiting',contactName:'João Pereira',contactPhone:'+5531977665544',avIdx:3,waDispatched:false,createdate:'07/05 13:40',msgs:[]},
+  {id:'45124836378',shortId:'HST-005',subject:'Conversa iniciada',priority:'LOW',stage:'new',contactName:'Roberto Alves',contactPhone:'+5531966554433',avIdx:4,waDispatched:false,createdate:'07/05 13:30',msgs:[]},
+];
+
+let selectedTicket = null;
+let eventLog = [];
+let filterMode = 'all';
+
+// ── NAV ──
+function goLanding(){
+  document.getElementById('s-landing').classList.add('active');
+  document.getElementById('s-app').classList.remove('active');
+  document.getElementById('sep-app').style.display='none';
+  document.getElementById('crumb-app').style.display='none';
+  document.querySelectorAll('.tb-crumb').forEach(c=>c.classList.remove('current'));
+  document.querySelectorAll('.tb-crumb')[0].classList.add('active');
+}
+function goApp(){
+  document.getElementById('s-landing').classList.remove('active');
+  document.getElementById('s-app').classList.add('active');
+  document.getElementById('sep-app').style.display='';
+  document.getElementById('crumb-app').style.display='';
+  document.querySelectorAll('.tb-crumb')[0].classList.remove('active');
+  document.getElementById('crumb-app').classList.add('current');
+  renderTickets();
+}
+
+// ── TICKETS ──
+function filterTickets(mode, el){
+  filterMode = mode;
+  document.querySelectorAll('.hs-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderTickets();
+}
+
+function renderTickets(){
+  const list = document.getElementById('ticket-list');
+  list.innerHTML='';
+  const filtered = filterMode==='all' ? tickets : tickets.filter(t=>
+    filterMode==='open' ? (t.stage==='open'||t.stage==='new'||t.stage==='waiting') : t.stage==='resolved'
+  );
+  filtered.forEach(t=>{
+    const av = AVATARS[t.avIdx];
+    const card = document.createElement('div');
+    card.className = 'ticket-card' + (selectedTicket?.id===t.id ? ' selected' : '');
+    card.onclick = () => selectTicket(t);
+    card.innerHTML = `
+      <div class="tc-head">
+        <span class="tc-id">#${t.id.slice(-6)}</span>
+        <span class="tc-priority ${PRIO_CSS[t.priority]}">${PRIO_LABELS[t.priority]}</span>
+      </div>
+      <div class="tc-subject">${t.subject}</div>
+      <div class="tc-meta">
+        <span class="tc-stage ${STAGE_CSS[t.stage]}">${STAGE_LABELS[t.stage]}</span>
+        <span class="tc-contact">
+          <div style="width:14px;height:14px;border-radius:50%;background:${av.bg};font-size:.5rem;display:flex;align-items:center;justify-content:center;font-weight:700">${av.initials[0]}</div>
+          ${t.contactName}
+        </span>
+        <span class="tc-date">${t.createdate}</span>
+      </div>
+      ${t.waDispatched
+        ? `<div class="tc-wa-badge" style="margin-top:6px;display:inline-flex">✓ WA disparado</div>`
+        : `<button class="tc-send-btn" onclick="event.stopPropagation();dispatchWA('${t.id}', this)">📲 Disparar WA agora</button>`
+      }
+    `;
+    list.appendChild(card);
+  });
+}
+
+function selectTicket(t){
+  selectedTicket = t;
+  renderTickets();
+  renderChat(t);
+  renderEventLog(t);
+  renderTicketDetail(t);
+  document.getElementById('empty-chat').style.display='none';
+  document.getElementById('chat-header').style.display='flex';
+  document.getElementById('chat-input-row').style.display='flex';
+
+  const av = AVATARS[t.avIdx];
+  document.getElementById('ch-avatar').textContent = AVATARS[t.avIdx].initials;
+  document.getElementById('ch-avatar').style.background = av.bg;
+  document.getElementById('ch-name').textContent = t.contactName;
+  document.getElementById('ch-phone').textContent = t.contactPhone;
+  document.getElementById('ch-ticket-id').textContent = '#'+t.id.slice(-6)+' · HubSpot';
+}
+
+function renderChat(t){
+  const area = document.getElementById('messages-area');
+  // remove all but empty state
+  while(area.children.length > 1) area.removeChild(area.lastChild);
+
+  if(!t.waDispatched && t.msgs.length===0){
+    const note = document.createElement('div');
+    note.style.cssText='text-align:center;font-size:.75rem;color:var(--mu);padding:2rem 1rem';
+    note.innerHTML='⚠️ Nenhuma mensagem WA vinculada.<br>Clique em "Disparar WA agora" para iniciar.';
+    area.appendChild(note);
+    return;
+  }
+
+  if(t.msgs.length===0){
+    const note = document.createElement('div');
+    note.style.cssText='text-align:center;font-size:.75rem;color:var(--mu);padding:2rem 1rem';
+    note.innerHTML='Mensagem disparada, aguardando resposta...';
+    area.appendChild(note);
+    return;
+  }
+
+  const sep = document.createElement('div');
+  sep.className='msg-date-sep';sep.textContent='hoje';
+  area.appendChild(sep);
+
+  t.msgs.forEach(m=>{
+    const div = document.createElement('div');
+    if(m.dir==='auto'){
+      div.className='msg msg-auto';
+      div.innerHTML=`<div class="msg-auto-tag">⚡ Auto · ${m.source}</div>${m.text.replace(/\n/g,'<br>')}<div class="msg-time">${m.time}</div>`;
+    } else if(m.dir==='in'){
+      div.className='msg msg-in';
+      div.innerHTML=m.text+'<div class="msg-time">'+m.time+'</div>';
+    } else {
+      div.className='msg msg-out';
+      div.innerHTML=m.text+'<div class="msg-time">'+m.time+'</div>';
+    }
+    area.appendChild(div);
+  });
+  area.scrollTop = area.scrollHeight;
+}
+
+function renderEventLog(t){
+  const log = document.getElementById('event-log');
+  log.innerHTML='';
+  const events = buildEvents(t);
+  events.forEach((ev,i)=>{
+    const div = document.createElement('div');
+    div.className='event-item';
+    div.style.animationDelay=(i*0.06)+'s';
+    div.innerHTML=`
+      <div class="ev-dot ${ev.cls}">${ev.icon}</div>
+      <div class="ev-body">
+        <div class="ev-title">${ev.title}</div>
+        <div class="ev-sub">${ev.sub}</div>
+        <div class="ev-time">${ev.time}</div>
+      </div>
+    `;
+    log.appendChild(div);
+  });
+}
+
+function buildEvents(t){
+  const evs = [
+    {icon:'🎯',cls:'ev-hs',title:'Ticket criado no HubSpot',sub:`id: ${t.id}\nstage: ${t.stage}`,time:t.createdate},
+  ];
+  if(t.waDispatched){
+    evs.push({icon:'⚡',cls:'ev-sys',title:'Webhook disparado → Backend',sub:`POST /webhooks/hubspot\nticketId: ${t.id}`,time:t.createdate});
+    evs.push({icon:'📲',cls:'ev-wa',title:'WA enviado ao contato',sub:`to: ${t.contactPhone}\ntemplate: ${t.stage}`,time:t.createdate});
+  }
+  t.msgs.filter(m=>m.dir==='in').forEach(m=>{
+    evs.push({icon:'💬',cls:'ev-wa',title:'Resposta recebida via WA',sub:`from: ${t.contactPhone}\nmsg: "${m.text.slice(0,35)}..."`,time:m.time});
+    evs.push({icon:'🔄',cls:'ev-hs',title:'Nota adicionada ao ticket HS',sub:`HubSpot API · createNote\nticketId: ${t.id}`,time:m.time});
+  });
+  t.msgs.filter(m=>m.dir==='out').forEach(m=>{
+    evs.push({icon:'👤',cls:'ev-sys',title:'Funcionário respondeu via WA',sub:`msg: "${m.text.slice(0,35)}..."`,time:m.time});
+  });
+  return evs;
+}
+
+function renderTicketDetail(t){
+  const av = AVATARS[t.avIdx];
+  document.getElementById('ticket-detail-content').innerHTML=`
+    <div class="td-field">
+      <div class="td-label">ID DO TICKET</div>
+      <div class="td-value mono">${t.id}</div>
+    </div>
+    <div class="td-field">
+      <div class="td-label">ASSUNTO</div>
+      <div class="td-value">${t.subject}</div>
+    </div>
+    <div class="td-field">
+      <div class="td-label">PROPRIEDADES HUBSPOT</div>
+      <div>
+        <div class="property-row"><span class="pr-key">hs_ticket_priority</span><span class="pr-val ${t.priority==='HIGH'?'orange':'amber'}">${t.priority}</span></div>
+        <div class="property-row"><span class="pr-key">hs_pipeline_stage</span><span class="pr-val">${t.stage}</span></div>
+        <div class="property-row"><span class="pr-key">createdate</span><span class="pr-val">${t.createdate}</span></div>
+        <div class="property-row"><span class="pr-key">hs_whatsapp_phone_number</span><span class="pr-val green">${t.contactPhone}</span></div>
+        <div class="property-row"><span class="pr-key">whatsapp__id_ticket</span><span class="pr-val green">${t.id}</span></div>
+        <div class="property-row"><span class="pr-key">whatsapp__titulo_ticket</span><span class="pr-val">${t.subject.slice(0,20)}…</span></div>
+        <div class="property-row"><span class="pr-key">wa_dispatched</span><span class="pr-val ${t.waDispatched?'green':'amber'}">${t.waDispatched?'true':'false'}</span></div>
+      </div>
+    </div>
+    <div class="td-field">
+      <div class="td-label">CONTATO VINCULADO</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="width:28px;height:28px;border-radius:50%;background:${av.bg};display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700">${av.initials}</div>
+        <div>
+          <div class="td-value">${t.contactName}</div>
+          <div style="font-size:.65rem;color:var(--mu)">${t.contactPhone}</div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:.5rem">
+      <button class="hs-mini-btn" style="width:100%;justify-content:center" onclick="changeStage('${t.id}')">🔄 Mudar estágio + notify WA</button>
+    </div>
+  `;
+}
+
+// ── ACTIONS ──
+function dispatchWA(ticketId, btn){
+  const t = tickets.find(x=>x.id===ticketId);
+  if(!t) return;
+  btn.disabled=true;
+  btn.textContent='Disparando...';
+  showWebhookToast('⚡','Webhook disparado →','POST /webhooks/hubspot');
+  setTimeout(()=>{
+    t.waDispatched=true;
+    const msg = WA_TEMPLATES[t.stage](t.subject);
+    t.msgs.push({dir:'auto',text:msg,time:now(),source:'HS → WA'});
+    renderTickets();
+    if(selectedTicket?.id===ticketId){
+      renderChat(t);
+      renderEventLog(t);
+      renderTicketDetail(t);
+    }
+    showWebhookToast('📲','WA disparado para',t.contactPhone);
+  },900);
+}
+
+function changeStage(ticketId){
+  const t = tickets.find(x=>x.id===ticketId);
+  if(!t) return;
+  const stages = ['new','open','waiting','resolved'];
+  const idx = stages.indexOf(t.stage);
+  t.stage = stages[(idx+1)%stages.length];
+
+  showWebhookToast('🔄','Estágio → '+STAGE_LABELS[t.stage],'trigger: whatsapp__solicitacao');
+  setTimeout(()=>{
+    if(t.waDispatched){
+      const msg = WA_TEMPLATES[t.stage](t.subject);
+      t.msgs.push({dir:'auto',text:msg,time:now(),source:'HS stage change → WA'});
+    }
+    renderTickets();
+    if(selectedTicket?.id===ticketId){
+      selectedTicket=t;
+      renderChat(t);
+      renderEventLog(t);
+      renderTicketDetail(t);
+    }
+    showWebhookToast('📲','Notificação WA enviada','stage: '+t.stage);
+  },700);
+}
+
+function sendMsg(){
+  if(!selectedTicket) return;
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if(!text) return;
+  input.value='';
+
+  selectedTicket.msgs.push({dir:'out',text,time:now()});
+  renderChat(selectedTicket);
+  showWebhookToast('💬','Resposta → nota no ticket','HubSpot createNote API');
+
+  // typing + auto reply
+  const typing = document.getElementById('typing');
+  typing.classList.add('show');
+  setTimeout(()=>{
+    typing.classList.remove('show');
+    const replies = [
+      'Entendido, obrigado pela atenção! 😊',
+      'Ok! Vou aguardar.',
+      'Perfeito, muito obrigado!',
+      'Combinado. Fico no aguardo 🙏',
+      'Ok, qualquer novidade me avisa!',
+    ];
+    const reply = replies[Math.floor(Math.random()*replies.length)];
+    selectedTicket.msgs.push({dir:'in',text:reply,time:now()});
+    renderChat(selectedTicket);
+    renderEventLog(selectedTicket);
+    showWebhookToast('🔄','Resposta → atualiza ticket HS','createNote + hubspot API');
+  },1600);
+}
+
+function handleKey(e){ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}}
+
+function switchRTab(el,tabId){
+  document.querySelectorAll('.rp-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('rt-log').style.display=tabId==='rt-log'?'block':'none';
+  document.getElementById('rt-detail').style.display=tabId==='rt-detail'?'block':'none';
+}
+
+// ── CREATE TICKET ──
+function openCreateModal(){
+  updateWAPreview();
+  document.getElementById('create-modal').classList.add('open');
+}
+function closeModal(){ document.getElementById('create-modal').classList.remove('open'); }
+function updateWAPreview(){
+  const subject = document.getElementById('new-subject')?.value||'Dúvida sobre renovação';
+  document.getElementById('wa-preview-msg').textContent = WA_TEMPLATES['new'](subject);
+}
+document.addEventListener('input', e=>{ if(e.target.id==='new-subject') updateWAPreview(); });
+
+function createTicket(){
+  const subject = document.getElementById('new-subject').value||'Novo ticket';
+  const priority = document.getElementById('new-priority').value;
+  const stage = document.getElementById('new-stage').value;
+  const contactRaw = document.getElementById('new-contact').value;
+  const [contactName,contactPhone] = contactRaw.split('|');
+  const avMap = {'Angela Nobre':0,'Carlos Batista':1,'Maria Silva':2,'João Pereira':3};
+  const avIdx = avMap[contactName]||0;
+
+  const id = String(Date.now());
+  const t = {
+    id,shortId:'HST-NEW',subject,priority,stage,
+    contactName,contactPhone,avIdx,
+    waDispatched:false,createdate:'agora',msgs:[]
+  };
+  tickets.unshift(t);
+  closeModal();
+  renderTickets();
+
+  showWebhookToast('🎯','Ticket criado no HubSpot','id: '+id.slice(-6));
+  setTimeout(()=>{
+    const msg = WA_TEMPLATES[stage](subject);
+    t.msgs.push({dir:'auto',text:msg,time:now(),source:'HS → WA'});
+    t.waDispatched=true;
+    renderTickets();
+    selectTicket(t);
+    showWebhookToast('📲','WA disparado automaticamente',contactPhone);
+  },1000);
+}
+
+// ── TOAST ──
+let toastTimer;
+function showWebhookToast(icon, msg, code){
+  const wt = document.getElementById('wt');
+  document.getElementById('wt-icon').textContent=icon;
+  document.getElementById('wt-msg').textContent=msg;
+  document.getElementById('wt-code').textContent=code||'';
+  wt.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>wt.classList.remove('show'),2800);
+}
+
+function now(){
+  const d=new Date();
+  return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0');
+}
+
+// ── INIT ──
+document.getElementById('create-modal').addEventListener('click',e=>{
+  if(e.target===document.getElementById('create-modal')) closeModal();
+});
+renderTickets();
+</script>
+</body>
+</html>
